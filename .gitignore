@@ -1,0 +1,28 @@
+# Dependencias
+node_modules/
+dist/
+build/sea-prep.blob
+
+# Entornos / secretos
+.env
+.env.local
+.env.*.local
+secrets/
+*.pem
+*.key
+
+# Binarios compilados (demasiado grandes para GitHub: ~88 MB c/u)
+*.exe
+*.blob
+
+# Logs y temporales
+*.log
+npm-debug.log*
+*.bak
+*.*.bak
+
+# SO / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

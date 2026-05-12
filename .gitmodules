@@ -1,0 +1,6 @@
+[submodule "paginaauto-backend"]
+	path = paginaauto-backend
+	url = https://github.com/AlumnoPracticas1/paginaauto-backend.git
+[submodule "paginaauto-frontend"]
+	path = paginaauto-frontend
+	url = https://github.com/AlumnoPracticas1/paginaauto-frontend.git

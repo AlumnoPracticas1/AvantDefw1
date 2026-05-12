@@ -1,0 +1,32 @@
+# installer — conectar otra página web a PaginaAuto
+
+`arreglahtml.exe` no arregla nada solo: **conecta** la carpeta de una web con
+PaginaAuto para que sea PaginaAuto (backend + panel) quien detecte los errores
+(event logs del navegador + programación del HTML) y los repare siguiendo la
+base de datos `error_catalog`.
+
+Pasos para instalarlo en otra página web:
+
+1. Arranca el backend de PaginaAuto (una sola vez, déjalo corriendo):
+       cd C:\Users\Lenovo\Desktop\PaginaAuto\paginaauto-backend\backend
+       npm run init-db      (solo la primera vez)
+       npm start            (queda escuchando en http://127.0.0.1:4000)
+
+2. Copia `arreglahtml.exe` (carpeta `agente-arregla-html/` de este repo) dentro de
+   la carpeta o repositorio de la otra web.
+
+3. (Opcional) Si el backend no está en `http://127.0.0.1:4000`: copia también
+   `arreglahtml.config.json.example`, renómbralo a `arreglahtml.config.json` y pon
+   ahí `BACKEND_URL`. Si no quieres que el `.exe` toque el HTML al instalar:
+   `"INJECT_CAPTURE": false` (entonces solo registra la carpeta).
+
+4. Doble clic en `arreglahtml.exe`. Al ejecutarlo:
+   - instala `error_capture.js` en esa carpeta y lo engancha en el `<head>` de cada
+     `.html` (hace un `.bak` antes) → los errores del navegador van al backend;
+   - registra la carpeta en el backend → el backend escanea su HTML contra el
+     catálogo y crea las "previews";
+   - se queda vigilando: si añades/editas un `.html`, lo engancha y avisa al backend.
+
+5. Abre el panel (`http://127.0.0.1:4000/panel` o tu panel en Vercel). Ahí ves los
+   errores detectados y, con el botón **"Arreglar sin IA"** (sustitución del
+   catálogo) o "Arreglar con IA", el backend escribe el arreglo en esa carpeta.

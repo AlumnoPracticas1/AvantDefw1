@@ -1,0 +1,14 @@
+{
+  "name": "arreglahtml-conector",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Conector: enchufa la carpeta de una web a PaginaAuto (instala error_capture.js + registra la carpeta para que el backend detecte y repare los errores siguiendo error_catalog).",
+  "bin": { "arreglahtml": "src/agente.js" },
+  "scripts": {
+    "start": "node src/agente.js",
+    "build:exe": "node scripts/build-exe.js"
+  },
+  "devDependencies": {
+    "postject": "^1.0.0-alpha.6"
+  }
+}

@@ -1,0 +1,169 @@
+# howtoinstall — Conectar tu web a PaginaAuto (captura y reparación de errores)
+
+Copia este archivo dentro del repositorio de tu página web. Siguiendo estos
+pasos tu sitio empezará a **enviar sus errores** (JS, recursos 404, CSS y HTML
+inválido, fallos de fetch…) al panel de PaginaAuto, que los **clasifica contra
+el catálogo de errores** y, cuando es posible, los **arregla solo** —sin IA—
+mediante una sustitución determinista guardada en la base de datos. El resto se
+arregla con IA (Ollama) o se marca para revisión manual.
+
+---
+
+## 0. Qué necesitas saber antes
+
+- **No necesitas instalar dependencias npm** en tu web. Solo añadir UN `<script>`.
+- El único requisito es conocer la **URL del orquestador** de PaginaAuto:
+  - en local suele ser `http://127.0.0.1:8000`
+  - en cloud, la URL pública de tu despliegue del backend (Railway/Render/…),
+    p. ej. `https://paginaauto-backend.up.railway.app`
+- Llamaremos a esa URL `ENDPOINT` en el resto del documento.
+
+---
+
+## 1. Copia el cliente de captura
+
+Descarga `error_capture.js` del backend de PaginaAuto:
+
+```
+ENDPOINT/cliente-escucha/error_capture.js
+```
+
+(o cópialo desde `paginaauto-backend/backend/cliente-escucha/error_capture.js`).
+
+Guárdalo en tu web, por ejemplo en `/js/error_capture.js`. **No hace falta
+modificarlo.** Si prefieres no copiarlo, puedes cargarlo directamente desde el
+backend (ver paso 2, opción B).
+
+Opcional: copia también `mensajes.js` (traducciones de mensajes de error) al
+mismo directorio.
+
+---
+
+## 2. Añade el script en el `<head>` de TODAS tus páginas
+
+### Opción A — script copiado a tu repo (recomendado)
+
+```html
+<!-- PaginaAuto: captura de errores -->
+<script>
+  window.APP_NAME = 'mi-web';                 // identificador de tu sitio en el panel
+  window.APP_RELEASE = '2024-06-01';          // opcional: versión/commit
+  window.AVANTSERVICE_ENDPOINT = 'https://TU-ENDPOINT';  // URL del orquestador
+  // window.AVANTSERVICE_TOKEN = 'secreto';   // opcional: si el backend exige token
+</script>
+<script src="/js/mensajes.js"></script>        <!-- opcional -->
+<script src="/js/error_capture.js"
+        data-endpoint="https://TU-ENDPOINT"
+        data-token=""></script>
+```
+
+### Opción B — cargar el script desde el backend (sin copiar nada)
+
+```html
+<script>window.APP_NAME = 'mi-web';</script>
+<script src="https://TU-ENDPOINT/cliente-escucha/error_capture.js"
+        data-endpoint="https://TU-ENDPOINT"></script>
+```
+
+> El script es a prueba de fallos: si el backend no responde, tu web sigue
+> funcionando con normalidad. Reintenta en segundo plano con una cola en
+> `sessionStorage`.
+
+---
+
+## 3. (Solo si quieres que PaginaAuto edite tu repo) Mapea tu app a un repo de GitHub
+
+Esto es opcional. Sin esto, el panel te muestra los errores y la solución exacta,
+pero no abre Pull Requests automáticamente.
+
+En el backend de PaginaAuto (`paginaauto-backend/backend/.env`) añade:
+
+```
+# github-app activado (ver paginaauto-backend/github-app/README.md)
+GITHUB_PROXY_URL=https://tu-github-app.up.railway.app
+APP_REPOS_JSON={"mi-web":{"owner":"tu-usuario","repo":"tu-repo","branch":"main"}}
+```
+
+Con esto, cuando se aplique un arreglo (automático o aprobado), PaginaAuto abre
+una rama + PR contra `tu-usuario/tu-repo`.
+
+Si no usas GitHub, PaginaAuto puede escribir directamente sobre los archivos
+locales del sitio; configura la ruta en `.env`:
+
+```
+APP_ROOTS_JSON={"mi-web":"C:/ruta/a/tu/web"}
+```
+
+---
+
+## 4. Comprueba que funciona
+
+1. Arranca el backend de PaginaAuto (`npm run init-db` la primera vez, luego
+   `npm start` en `paginaauto-backend/backend`).
+2. Abre tu web en el navegador. En la consola no debería aparecer ningún error
+   nuevo provocado por el script.
+3. Fuerza un error de prueba desde la consola del navegador:
+   ```js
+   AVISOS_REPORTAR('prueba de instalación', { kind: 'manual' });
+   ```
+4. Abre el panel de PaginaAuto (Vercel o `ENDPOINT/panel`). Deberías ver:
+   - tu sitio en **"Clientes conectados"**
+   - el error de prueba en la lista
+
+---
+
+## 5. Cómo se arreglan los errores
+
+Cada error que llega se compara con la tabla `error_catalog`. Según la columna
+`fix_type` de la entrada que casa:
+
+| `fix_type`  | Significado | Botón en el panel |
+|-------------|-------------|-------------------|
+| `replace`   | **Arreglo determinista, SIN IA.** La base de datos guarda `fix_search` (regex) y `fix_replace`; PaginaAuto aplica esa sustitución al archivo. | **✅ Arreglar sin IA** |
+| `ai`        | Necesita el pipeline de IA (Ollama) para parchear con criterio el archivo. | 🔧 Arreglar con IA |
+| `manual`    | Requiere decisión humana o cambios de infraestructura (límites de plan, DNS…). | (solo informativo) |
+
+Los errores `replace` aparecen marcados con la insignia verde **"✅ Arreglo
+automático (sin IA)"** y muestran exactamente qué se va a sustituir.
+
+Errores de HTML/markup ya cargados en el catálogo con arreglo automático:
+`HTML_MISSING_DOCTYPE`, `HTML_MISSING_CHARSET`, `HTML_MISSING_VIEWPORT`,
+`HTML_MIXED_CONTENT`, `HTML_TARGET_BLANK_NOOPENER`, `HTML_IMG_MISSING_ALT`,
+`HTML_DEPRECATED_CENTER`, `HTML_DEPRECATED_FONT`, `HTML_DEPRECATED_MARQUEE`,
+`HTML_BARE_AMPERSAND`. Y con IA/manual: `HTML_UNCLOSED_TAG`, `HTML_RESOURCE_404`,
+`HTML_CSS_INVALID_DECL`, `HTML_DUPLICATE_ID`.
+
+---
+
+## 6. Añadir tus propios errores HTML al catálogo
+
+Puedes enseñarle a PaginaAuto a arreglar un patrón nuevo sin tocar código:
+
+```bash
+curl -X POST https://TU-ENDPOINT/catalog \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "code": "HTML_MI_REGLA",
+    "platform": "html",
+    "pattern_regex": "(?i)mi mensaje de error",
+    "category": "markup",
+    "severity": "low",
+    "cause": "Explicación de por qué pasa.",
+    "solution": "Qué se cambia.",
+    "fix_type": "replace",
+    "fix_search": "<patrón regex JS a buscar en el archivo>",
+    "fix_replace": "<texto de reemplazo, con $1, $2…>",
+    "fix_flags": "gi"
+  }'
+```
+
+A partir de ese momento, cualquier web conectada cuyo error case con
+`pattern_regex` podrá arreglarse con el botón **"Arreglar sin IA"**.
+
+---
+
+## 7. Desinstalar
+
+Elimina el bloque `<script>` del `<head>` de tus páginas (y `error_capture.js`
+si lo copiaste). No deja rastro en tu sitio aparte de unas claves en
+`sessionStorage`/`localStorage` del navegador que se limpian solas.

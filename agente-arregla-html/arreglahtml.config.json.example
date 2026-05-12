@@ -1,0 +1,11 @@
+{
+  "_comment": "Renombra a arreglahtml.config.json y ponlo junto a arreglahtml.exe. Todo es opcional.",
+  "BACKEND_URL": "http://127.0.0.1:4000",
+  "_BACKEND_URL": "URL del backend de PaginaAuto (en cloud, la URL pública del backend).",
+  "SCAN_DIR": "",
+  "_SCAN_DIR": "Carpeta de la web. Vacío = la carpeta donde está el .exe.",
+  "APP_NAME": "",
+  "_APP_NAME": "Nombre del sitio en el panel. Vacío = nombre de la carpeta.",
+  "INJECT_CAPTURE": true,
+  "_INJECT_CAPTURE": "true (por defecto): instala error_capture.js y lo engancha en los .html. false: solo registra la carpeta."
+}
